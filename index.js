@@ -10,17 +10,20 @@ let prev = document.querySelector(".prev")
 let next = document.querySelector(".next")
 let title = document.querySelector(".title")
 
+let searchInput = document.querySelector("#search")
+let minInput = document.querySelector("#min")
+let maxInput = document.querySelector("#max")
+let scoreInput = document.querySelector("#score")
+let filterBtn = document.querySelector(".btn")
+
 let page = 1
 let currentUrl = urlTop
+let moviesData = []
 
-async function getMovies(url) {
-    let res = await fetch(`${url}&page=${page}`)
-    let data = await res.json()
-
+function showMovies(list) {
     append.innerHTML = ""
-    title.textContent = page
 
-    for (const movie of data.results) {
+    for (const movie of list) {
         append.innerHTML += `
         <div class="movie">
             <img src="https://image.tmdb.org/t/p/w500/${movie.backdrop_path}" alt="${movie.title}">
@@ -33,6 +36,42 @@ async function getMovies(url) {
         `
     }
 }
+
+async function getMovies(url) {
+    let res = await fetch(`${url}&page=${page}`)
+    let data = await res.json()
+
+    moviesData = data.results
+    title.textContent = page
+    showMovies(moviesData)
+}
+
+filterBtn.addEventListener("click", () => {
+    let filtered = []
+
+    for (const movie of moviesData) {
+        let movieTitle = movie.title.toLowerCase()
+        let searchValue = searchInput.value.toLowerCase()
+        let movieYear = Number(movie.release_date.slice(0, 4))
+
+        if (searchValue && !movieTitle.startsWith(searchValue)) {
+            continue
+        }
+        if (minInput.value && movieYear < Number(minInput.value)) {
+            continue
+        }
+        if (maxInput.value && movieYear > Number(maxInput.value)) {
+            continue
+        }
+        if (scoreInput.value && movie.vote_average < Number(scoreInput.value)) {
+            continue
+        }
+
+        filtered.push(movie)
+    }
+
+    showMovies(filtered)
+})
 
 for (const btn of btns) {
     btn.addEventListener("click", () => {
@@ -47,11 +86,6 @@ for (const btn of btns) {
         getMovies(currentUrl)
     })
 }
-
-
-
-
-// next va prev
 
 next.addEventListener("click", () => {
     page = page + 1
